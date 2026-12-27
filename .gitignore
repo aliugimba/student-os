@@ -1,0 +1,13 @@
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Local dev / deploy artifacts (app itself has no build step)
+node_modules/
+.vercel/
+.netlify/
+dist/
+*.log

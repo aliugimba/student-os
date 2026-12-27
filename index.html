@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student OS — Study Planner</title>
+<meta name="description" content="A free, private study planner for college students: weekly study schedule, Pomodoro timer, study-hours tracking, exam countdown, plus GPA, scholarship, budget and assignment tools. Data stays in your browser.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">S</div>
+    <div>
+      <h1>Student OS</h1>
+      <p>Study Planner · GPA · Scholarships · Budget</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="privacy-note">🔒 Your data never leaves this browser</span>
+    <button id="reset-all" class="btn btn-ghost btn-small" type="button">Reset all data</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Student OS tools">
+  <button class="tab active" data-tab="planner" role="tab" aria-selected="true" type="button">📚 Study Planner</button>
+  <button class="tab" data-tab="gpa" role="tab" aria-selected="false" type="button">🎓 GPA Calculator</button>
+  <button class="tab" data-tab="scholarships" role="tab" aria-selected="false" type="button">🏆 Scholarships <span id="scholarship-badge" class="badge" hidden></span></button>
+  <button class="tab" data-tab="budget" role="tab" aria-selected="false" type="button">💰 Semester Budget</button>
+  <button class="tab" data-tab="assignments" role="tab" aria-selected="false" type="button">✅ Assignments <span id="assignment-badge" class="badge" hidden></span></button>
+</nav>
+
+<main>
+
+  <!-- ============ STUDY PLANNER (hero) ============ -->
+  <section id="panel-planner" class="panel active" role="tabpanel">
+    <div class="hero">
+      <h2>Plan your week. Protect your focus. 🎯</h2>
+      <p>Build a weekly study schedule, run Pomodoro sessions, see where your hours go, and count down to exams — all in one place.</p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card highlight">
+        <span class="stat-label">Scheduled study</span>
+        <span class="stat-value" id="planner-week-hours">0h</span>
+        <span class="stat-sub">per week across all courses</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Focus today</span>
+        <span class="stat-value" id="planner-focus-today">0m</span>
+        <span class="stat-sub" id="planner-cycles">0 Pomodoro cycles completed</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Next exam</span>
+        <span class="stat-value small" id="planner-next-exam">—</span>
+        <span class="stat-sub" id="planner-next-exam-name">add an exam below</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card timer-card">
+        <h2>🍅 Pomodoro timer</h2>
+        <div class="timer-mode" role="group" aria-label="Timer mode">
+          <button class="chip active" id="mode-focus" type="button">Focus 25</button>
+          <button class="chip" id="mode-break" type="button">Break 5</button>
+        </div>
+        <div class="timer-display" id="timer-display" aria-live="off">25:00</div>
+        <label class="timer-course">Studying
+          <input type="text" id="timer-course" placeholder="e.g. Biology" maxlength="60">
+        </label>
+        <div class="timer-controls">
+          <button class="btn btn-primary" id="timer-toggle" type="button">▶ Start focus</button>
+          <button class="btn" id="timer-reset" type="button">Reset</button>
+        </div>
+        <p class="hint" id="timer-status">25 minutes of focus, then a 5-minute break. One course, phone away.</p>
+      </div>
+
+      <div class="card">
+        <h2>⏳ Exam countdown</h2>
+        <form id="exam-form" class="form-row">
+          <label class="grow">Exam
+            <input type="text" id="exam-name" placeholder="e.g. Biology midterm" required maxlength="80">
+          </label>
+          <label>Date
+            <input type="date" id="exam-date" required>
+          </label>
+          <button class="btn btn-primary" type="submit">Add</button>
+        </form>
+        <ul class="item-list" id="exam-list"></ul>
+        <p class="empty" id="exam-empty">No exams yet. Add one and the countdown keeps you honest.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🗓️ Weekly study schedule</h2>
+      <form id="schedule-form" class="form-row">
+        <label class="grow">Course / topic
+          <input type="text" id="schedule-course" placeholder="e.g. Calculus I" required maxlength="60">
+        </label>
+        <label>Day
+          <select id="schedule-day" required>
+            <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+            <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+          </select>
+        </label>
+        <label>Start
+          <input type="time" id="schedule-start" value="18:00" required>
+        </label>
+        <label>End
+          <input type="time" id="schedule-end" value="19:30" required>
+        </label>
+        <button class="btn btn-primary" type="submit">Add block</button>
+      </form>
+      <p class="hint" id="schedule-error" role="alert" hidden></p>
+      <div class="week-grid" id="week-grid"></div>
+      <p class="empty" id="schedule-empty">No study blocks yet. Tip: 3–5 focused blocks a week beat one panicked all-nighter.</p>
+    </div>
+
+    <div class="card">
+      <h2>📊 Weekly study hours by course</h2>
+      <div id="course-hours"></div>
+      <p class="empty" id="course-hours-empty">Add schedule blocks and your hours-per-course breakdown appears here.</p>
+    </div>
+  </section>
+
+  <!-- ============ GPA ============ -->
+  <section id="panel-gpa" class="panel" role="tabpanel">
+    <div class="stats-row">
+      <div class="stat-card highlight">
+        <span class="stat-label">Term GPA</span>
+        <span class="stat-value" id="term-gpa">—</span>
+        <span class="stat-sub" id="term-credits">0 credits this term</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Cumulative GPA</span>
+        <span class="stat-value" id="cumulative-gpa">—</span>
+        <span class="stat-sub" id="cumulative-credits">prior + this term</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Grade points</span>
+        <span class="stat-value" id="term-points">0.0</span>
+        <span class="stat-sub">quality points this term</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Prior record <span class="hint">(optional — for cumulative GPA)</span></h2>
+      <div class="form-row">
+        <label>Prior credits earned
+          <input type="number" id="prior-credits" min="0" step="0.5" placeholder="e.g. 60">
+        </label>
+        <label>Prior cumulative GPA
+          <input type="number" id="prior-gpa" min="0" max="4" step="0.01" placeholder="e.g. 3.25">
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Add a course</h2>
+      <form id="course-form" class="form-row">
+        <label class="grow">Course name
+          <input type="text" id="course-name" placeholder="e.g. Calculus I" required maxlength="80">
+        </label>
+        <label>Credits
+          <input type="number" id="course-credits" min="0.5" max="12" step="0.5" value="3" required>
+        </label>
+        <label>Grade
+          <select id="course-grade" required>
+            <option value="4.0">A (4.0)</option>
+            <option value="3.7">A− (3.7)</option>
+            <option value="3.3">B+ (3.3)</option>
+            <option value="3.0" selected>B (3.0)</option>
+            <option value="2.7">B− (2.7)</option>
+            <option value="2.3">C+ (2.3)</option>
+            <option value="2.0">C (2.0)</option>
+            <option value="1.7">C− (1.7)</option>
+            <option value="1.3">D+ (1.3)</option>
+            <option value="1.0">D (1.0)</option>
+            <option value="0.7">D− (0.7)</option>
+            <option value="0">F (0.0)</option>
+          </select>
+        </label>
+        <button class="btn btn-primary" type="submit">Add course</button>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Course</th><th>Credits</th><th>Grade</th><th>Points</th><th></th></tr>
+          </thead>
+          <tbody id="course-list"></tbody>
+        </table>
+        <p class="empty" id="course-empty">No courses yet — add your first one above. Try a “what-if”: change a grade and watch your GPA move.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCHOLARSHIPS ============ -->
+  <section id="panel-scholarships" class="panel" role="tabpanel">
+    <div class="stats-row">
+      <div class="stat-card highlight">
+        <span class="stat-label">Total potential</span>
+        <span class="stat-value" id="scholarship-total">$0</span>
+        <span class="stat-sub" id="scholarship-count">0 scholarships tracked</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Due in next 30 days</span>
+        <span class="stat-value" id="scholarship-soon">0</span>
+        <span class="stat-sub">don't let free money expire</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Next deadline</span>
+        <span class="stat-value small" id="scholarship-next">—</span>
+        <span class="stat-sub" id="scholarship-next-name">nothing tracked</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Add a scholarship</h2>
+      <form id="scholarship-form" class="form-row">
+        <label class="grow">Scholarship name
+          <input type="text" id="scholarship-name" placeholder="e.g. Community Leaders Award" required maxlength="100">
+        </label>
+        <label>Amount ($)
+          <input type="number" id="scholarship-amount" min="0" step="1" placeholder="1000" required>
+        </label>
+        <label>Deadline
+          <input type="date" id="scholarship-deadline" required>
+        </label>
+        <label>Status
+          <select id="scholarship-status">
+            <option value="researching">Researching</option>
+            <option value="in-progress">In progress</option>
+            <option value="submitted">Submitted</option>
+            <option value="won">Won 🎉</option>
+            <option value="lost">Not selected</option>
+          </select>
+        </label>
+        <button class="btn btn-primary" type="submit">Add</button>
+      </form>
+      <ul class="item-list" id="scholarship-list"></ul>
+      <p class="empty" id="scholarship-empty" hidden>No scholarships tracked. Add one above — every application is a lottery ticket you don't have to repay.</p>
+    </div>
+  </section>
+
+  <!-- ============ BUDGET ============ -->
+  <section id="panel-budget" class="panel" role="tabpanel">
+    <div class="stats-row">
+      <div class="stat-card">
+        <span class="stat-label">Total income</span>
+        <span class="stat-value" id="budget-income">$0</span>
+        <span class="stat-sub">per semester</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Total expenses</span>
+        <span class="stat-value" id="budget-expenses">$0</span>
+        <span class="stat-sub">per semester</span>
+      </div>
+      <div class="stat-card highlight">
+        <span class="stat-label">Remaining</span>
+        <span class="stat-value" id="budget-remaining">$0</span>
+        <span class="stat-sub" id="budget-monthly">— per month (4-mo term)</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Savings rate</span>
+        <span class="stat-value" id="budget-savings-rate">—</span>
+        <span class="stat-sub">of income kept</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="budget-bar" aria-hidden="true"><div id="budget-bar-fill"></div></div>
+      <p class="hint" id="budget-verdict">Add income and expenses to see where you stand.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Income</h2>
+        <form id="income-form" class="form-row">
+          <label class="grow">Source
+            <input type="text" id="income-name" placeholder="e.g. Part-time job" required maxlength="60">
+          </label>
+          <label>Amount ($)
+            <input type="number" id="income-amount" min="0" step="0.01" placeholder="2000" required>
+          </label>
+          <button class="btn btn-primary" type="submit">Add</button>
+        </form>
+        <ul class="item-list" id="income-list"></ul>
+        <p class="empty" id="income-empty">No income yet. Financial aid, job, family support, scholarships…</p>
+      </div>
+
+      <div class="card">
+        <h2>Expenses</h2>
+        <form id="expense-form" class="form-row">
+          <label class="grow">Expense
+            <input type="text" id="expense-name" placeholder="e.g. Textbooks" required maxlength="60">
+          </label>
+          <label>Amount ($)
+            <input type="number" id="expense-amount" min="0" step="0.01" placeholder="300" required>
+          </label>
+          <button class="btn btn-primary" type="submit">Add</button>
+        </form>
+        <ul class="item-list" id="expense-list"></ul>
+        <p class="empty" id="expense-empty">No expenses yet. Tuition gap, housing, food, transport, books…</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ASSIGNMENTS ============ -->
+  <section id="panel-assignments" class="panel" role="tabpanel">
+    <div class="stats-row">
+      <div class="stat-card highlight">
+        <span class="stat-label">Open assignments</span>
+        <span class="stat-value" id="assignment-open">0</span>
+        <span class="stat-sub" id="assignment-overdue-sub">0 overdue</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Due this week</span>
+        <span class="stat-value" id="assignment-week">0</span>
+        <span class="stat-sub">next 7 days</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Completed</span>
+        <span class="stat-value" id="assignment-done">0</span>
+        <span class="stat-sub" id="assignment-progress">—</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Add an assignment</h2>
+      <form id="assignment-form" class="form-row">
+        <label class="grow">Task
+          <input type="text" id="assignment-title" placeholder="e.g. Essay draft — 5 pages" required maxlength="120">
+        </label>
+        <label>Course
+          <input type="text" id="assignment-course" placeholder="e.g. ENG 101" maxlength="40">
+        </label>
+        <label>Due date
+          <input type="date" id="assignment-due" required>
+        </label>
+        <button class="btn btn-primary" type="submit">Add</button>
+      </form>
+      <div class="filter-row" role="group" aria-label="Filter assignments">
+        <button class="chip active" data-filter="open" type="button">Open</button>
+        <button class="chip" data-filter="all" type="button">All</button>
+        <button class="chip" data-filter="done" type="button">Done</button>
+      </div>
+      <ul class="item-list" id="assignment-list"></ul>
+      <p class="empty" id="assignment-empty">Nothing here. Add your next deadline above and stay ahead of it.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Student OS — built for students, by a student. No account, no tracking, no server: everything is stored locally in your browser (localStorage).</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
